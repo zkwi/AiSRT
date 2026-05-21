@@ -2,50 +2,54 @@
 
 ## 简体中文
 
-本次发布提供轻量 Windows portable 源码包和 Python wheel，重点优化本地 ASR 默认参数，在不切换模型、不提高批大小的前提下改善常规处理速度。
+本次发布重点降低普通用户的首次使用门槛，同时保持 Release 包足够轻量。Windows portable ZIP 现在提供 `AISRT.bat` 一键启动入口，首次启动会自动安装 Python 依赖到本地 `.venv`，后续直接打开 GUI；模型权重、PyTorch/CUDA、FFmpeg 和运行缓存仍不随包分发，避免下载体积失控。
 
 ### 主要变化
 
-- 将 ASR 每个音频块的默认 `max_new_tokens` 从 2048 降到 1536，减少异常长生成带来的耗时。
-- 保留稳定的默认组合：`1.7B` ASR 模型、45 秒音频分块和 batch size 1。
-- CLI 帮助、GUI 推荐模式和底层模型加载默认值已统一使用新的生成上限。
-- 中英文 README 增加 `--max-new-tokens` 说明，长对白被截断时仍可临时调高。
-- 增加 CLI 和 GUI 默认参数测试，降低后续改动误改推荐档位的风险。
+- 新增识别过程中的 `movie.preview.srt` 预览字幕，长视频处理时可以先查看已完成片段；完整处理成功后会删除预览并重写最终 `movie.srt`。
+- Windows portable ZIP 新增 `AISRT.bat`，普通用户解压后优先双击它；`start_gui.bat` 和 `open_shell.bat` 保留给手动启动和排查。
+- `install_runtime.bat` 会清晰报告依赖安装失败；环境检查发现 FFmpeg 等问题时给出警告，但不阻止 GUI 打开。
+- README 和英文 README 重新整理首屏介绍、快速入口、SEO 关键词、预览字幕说明和发布包说明。
+- 刷新中英文 GUI 截图，移除旧截图里的本机路径。
+- 打包规则新增一键启动器、英文 README 和 forbidden payload 检查，继续排除模型、运行时、缓存、媒体、字幕和日志。
+- GUI 图标资源改为集中打包到 `aisrt/assets/icons/`，并补充对应测试。
 
 ### 发布资产
 
-- `AiSRT-v$Version-windows-portable.zip`：轻量 Windows 包，包含源码、启动脚本和依赖文件。
+- `AiSRT-v$Version-windows-portable.zip`：轻量 Windows 包，包含源码、`AISRT.bat` 一键启动脚本和依赖文件。
 - `aisrt-$Version-py3-none-any.whl`：Python wheel，适合手动安装的用户。
 - `SHA256SUMS.txt`：发布资产 SHA256 校验值。
 
 ### 注意事项
 
-- 发布包不包含 Python、PyTorch/CUDA 运行库、模型权重、模型缓存、FFmpeg、媒体文件、生成字幕、截图、测试文件或日志。
-- 解压 ZIP 后运行 `install_runtime.bat`，脚本会创建 `.venv` 并安装 Python 依赖。
+- 为控制安装包大小，Python、PyTorch/CUDA、模型权重和 FFmpeg 不随 ZIP 分发。
+- 解压 ZIP 后优先双击 `AISRT.bat`。首次启动会自动调用 `install_runtime.bat` 创建 `.venv` 并安装 Python 依赖，后续会直接打开 GUI。
 - 使用远程模型 ID 时，AISRT 会在首次运行时下载模型权重到配置的 Hugging Face 缓存目录。
 - FFmpeg 和 ffprobe 需要单独安装，并确保可在 `PATH` 中直接运行。
 
 ## English
 
-This release provides a lightweight Windows portable source package and a Python wheel, focused on tuning local ASR defaults for better everyday speed without changing the model or raising batch size.
+This release focuses on lowering the first-run barrier for regular users while keeping the release package small. The Windows portable ZIP now includes a one-click `AISRT.bat` launcher. On first launch it installs Python dependencies into the local `.venv`; later launches open the GUI directly. Model weights, PyTorch/CUDA, FFmpeg and runtime caches are still not bundled, so the download stays lightweight.
 
 ### Highlights
 
-- Lowered the default ASR `max_new_tokens` per audio chunk from 2048 to 1536 to reduce time spent on unusually long generations.
-- Kept the stable default combination: `1.7B` ASR model, 45-second audio chunks and batch size 1.
-- Unified the CLI help, GUI recommended profile and model-loading default around the new generation limit.
-- Documented `--max-new-tokens` in both README files; users can still raise it temporarily if long dialogue is truncated.
-- Added CLI and GUI default-parameter tests to keep the recommended profile from drifting accidentally.
+- Added `movie.preview.srt` during ASR recognition so long jobs can be inspected before final post-processing rewrites `movie.srt`.
+- Added `AISRT.bat` to the Windows portable ZIP for the primary user path; `start_gui.bat` and `open_shell.bat` remain for manual startup and troubleshooting.
+- Improved `install_runtime.bat` failure handling for dependency installation; environment issues such as missing FFmpeg are shown as warnings without blocking the GUI.
+- Reworked the Chinese and English README files for first-time users, search discoverability, preview subtitles and release-package expectations.
+- Refreshed Chinese and English GUI screenshots without local private paths.
+- Hardened portable packaging checks for the launcher, bilingual README files and forbidden payloads while continuing to exclude models, runtimes, caches, media, subtitles and logs.
+- Packaged the refreshed GUI SVG icon set under `aisrt/assets/icons/` and added matching tests.
 
 ### Assets
 
-- `AiSRT-v$Version-windows-portable.zip`: lightweight Windows package with source code, launch scripts and dependency files.
+- `AiSRT-v$Version-windows-portable.zip`: lightweight Windows package with source code, the one-click `AISRT.bat` launcher and dependency files.
 - `aisrt-$Version-py3-none-any.whl`: Python wheel for users who prefer manual Python installation.
 - `SHA256SUMS.txt`: SHA256 checksums for release assets.
 
 ### Notes
 
-- Python, PyTorch/CUDA runtime libraries, model weights, model caches, FFmpeg, media files, generated subtitles, screenshots, tests and logs are not included.
-- Run `install_runtime.bat` after extracting the ZIP to create `.venv` and install Python dependencies.
+- To keep the download small, Python, PyTorch/CUDA, model weights and FFmpeg are not bundled in the ZIP.
+- After extracting the ZIP, double-click `AISRT.bat` first. The first launch calls `install_runtime.bat` automatically to create `.venv` and install Python dependencies; later launches open the GUI directly.
 - When remote model IDs are used, AISRT downloads model weights to the configured Hugging Face cache on first use.
 - FFmpeg and ffprobe must be installed separately and available in `PATH`.

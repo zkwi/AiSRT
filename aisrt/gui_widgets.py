@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from PyQt6.QtCore import QSize, Qt
+from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QProgressBar, QVBoxLayout, QWidget
 
@@ -9,25 +9,27 @@ class QueueStatusWidget(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self.setObjectName("QueueStatusWidget")
-        self.setMinimumWidth(200)
+        self.setMinimumWidth(220)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 5, 8, 5)
-        layout.setSpacing(4)
+        layout.setContentsMargins(0, 7, 12, 7)
+        layout.setSpacing(6)
 
         text_row = QHBoxLayout()
         text_row.setContentsMargins(0, 0, 0, 0)
-        text_row.setSpacing(6)
+        text_row.setSpacing(8)
 
         self.icon_label = QLabel()
         self.icon_label.setObjectName("QueueStatusIcon")
-        self.icon_label.setFixedSize(18, 18)
+        self.icon_label.setFixedSize(10, 10)
         self.icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self.text_label = QLabel()
         self.text_label.setObjectName("QueueStatusText")
+        self.text_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
 
         self.percent_label = QLabel()
         self.percent_label.setObjectName("QueueStatusPercent")
+        self.percent_label.setMinimumWidth(42)
         self.percent_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
 
         text_row.addWidget(self.icon_label)
@@ -44,11 +46,11 @@ class QueueStatusWidget(QWidget):
         layout.addLayout(text_row)
         layout.addWidget(self.progress_bar)
 
-    def set_status(self, icon: QIcon, text: str, progress: int | None = None) -> None:
-        if icon.isNull():
-            self.icon_label.clear()
-        else:
-            self.icon_label.setPixmap(icon.pixmap(QSize(18, 18)))
+    def set_status(self, icon: QIcon, text: str, progress: int | None = None, state: str = "waiting") -> None:
+        self.icon_label.clear()
+        self.icon_label.setProperty("state", state)
+        self.icon_label.style().unpolish(self.icon_label)
+        self.icon_label.style().polish(self.icon_label)
         self.text_label.setText(text)
         if progress is None:
             self.progress_bar.hide()

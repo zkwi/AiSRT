@@ -303,8 +303,20 @@ def process_one(
     out_dir.mkdir(parents=True, exist_ok=True)
 
     final_srt = out_dir / f"{media_path.stem}.srt"
+    preview_srt = out_dir / f"{media_path.stem}.preview.srt"
+    preview_logged = False
+
+    def write_preview_srt(text: str) -> None:
+        nonlocal preview_logged
+        preview_srt.write_text(text, encoding="utf-8")
+        if not preview_logged:
+            progress(f"[PREVIEW] 正在写入预览字幕: {preview_srt}")
+            preview_logged = True
+
     if should_stop and should_stop():
         raise ProcessingCancelled("用户已取消处理。")
+    if preview_srt.exists():
+        preview_srt.unlink()
 
     audio_path = prepare_audio_for_asr(media_path, audio_cache_dir, progress=progress)
     if should_stop and should_stop():
@@ -320,6 +332,7 @@ def process_one(
         chunk_seconds=chunk_seconds,
         batch_size=batch_size,
         progress=progress,
+        partial_srt_callback=write_preview_srt,
         should_stop=should_stop,
     )
 
@@ -330,6 +343,8 @@ def process_one(
     )
     final_srt.write_text(final_text, encoding="utf-8")
     remove_intermediate_outputs(media_path, out_dir)
+    if preview_srt.exists():
+        preview_srt.unlink()
 
     suffix = f" ({language_name})" if language_name else ""
     progress(f"[OK] {final_srt}{suffix}")

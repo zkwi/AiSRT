@@ -118,11 +118,28 @@ set "HF_HUB_DISABLE_SYMLINKS_WARNING=1"
 set "TRANSFORMERS_CACHE="
 
 ".venv\Scripts\python.exe" -m pip install -U pip
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] pip install failed while upgrading pip.
+    pause
+    exit /b 1
+)
+
 ".venv\Scripts\python.exe" -m pip install -r requirements.txt
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] pip install failed while installing AISRT dependencies.
+    pause
+    exit /b 1
+)
+
 ".venv\Scripts\python.exe" -m aisrt doctor
+if %ERRORLEVEL% NEQ 0 (
+    echo.
+    echo [WARN] Environment check found issues. The GUI can still open, but processing may fail until the issues above are fixed.
+)
 
 echo.
 echo [OK] AISRT runtime dependencies are installed.
+if /I "%~1"=="--no-pause" exit /b 0
 pause
 '@
 
@@ -134,7 +151,7 @@ set "PROJECT_DIR=%~dp0"
 cd /d "%PROJECT_DIR%"
 
 if not exist ".venv\Scripts\pythonw.exe" (
-    call "%PROJECT_DIR%install_runtime.bat"
+    call "%PROJECT_DIR%install_runtime.bat" --no-pause
     if %ERRORLEVEL% NEQ 0 exit /b %ERRORLEVEL%
 )
 
@@ -145,6 +162,21 @@ set "TRANSFORMERS_CACHE="
 
 start "" "%PROJECT_DIR%.venv\Scripts\pythonw.exe" -m aisrt.gui
 endlocal
+'@
+
+    $LauncherScript = @'
+@echo off
+setlocal EnableExtensions
+
+set "PROJECT_DIR=%~dp0"
+cd /d "%PROJECT_DIR%"
+
+echo Starting AISRT...
+echo First launch may install Python dependencies into the local .venv folder.
+echo.
+
+call "%PROJECT_DIR%start_gui.bat"
+exit /b %ERRORLEVEL%
 '@
 
     $ShellScript = @'
@@ -169,6 +201,7 @@ cmd /k
 '@
 
     Set-Content -LiteralPath (Join-Path $PackageDir "install_runtime.bat") -Value $InstallScript -Encoding ASCII
+    Set-Content -LiteralPath (Join-Path $PackageDir "AISRT.bat") -Value $LauncherScript -Encoding ASCII
     Set-Content -LiteralPath (Join-Path $PackageDir "start_gui.bat") -Value $StartScript -Encoding ASCII
     Set-Content -LiteralPath (Join-Path $PackageDir "open_shell.bat") -Value $ShellScript -Encoding ASCII
 }
@@ -182,17 +215,22 @@ This package is intentionally lightweight. It does not bundle Python, PyTorch,
 CUDA libraries, model weights, model caches, FFmpeg, media files, subtitles,
 screenshots, tests, logs, or any generated runtime environment.
 
-Quick start:
+Quick start for most users:
 
 1. Install Python 3.10 or newer. Python 3.11 is recommended.
 2. Install FFmpeg and make sure ffmpeg and ffprobe are available in PATH.
-3. Run install_runtime.bat once to create .venv and install Python dependencies.
-4. Run start_gui.bat to open the GUI.
+3. Double-click AISRT.bat.
+
+AISRT.bat calls start_gui.bat. On first launch, start_gui.bat calls
+install_runtime.bat automatically to create .venv and install Python
+dependencies into this folder. Later launches open the GUI directly.
 
 Notes:
 
 - Python dependencies are installed into this package's local .venv directory.
 - Model weights are downloaded by AISRT on first use when remote model IDs are used.
+- install_runtime.bat and open_shell.bat are kept for users who want manual setup
+  or command-line troubleshooting.
 - The local .venv, .hf_cache, generated subtitles and logs are runtime artifacts.
   Do not publish them if you redistribute this folder.
 "@
@@ -263,11 +301,13 @@ function Assert-PortableRequiredFiles {
         "aisrt\cli.py",
         "aisrt\assets\app.svg",
         "docs\README.md",
+        "AISRT.bat",
         "install_runtime.bat",
         "start_gui.bat",
         "open_shell.bat",
         "README_PORTABLE.txt",
         "README.md",
+        "README.en.md",
         "SUPPORT.md",
         "LICENSE",
         "pyproject.toml",
@@ -315,11 +355,13 @@ function Assert-ZipRequiredFiles {
         "aisrt/cli.py",
         "aisrt/assets/app.svg",
         "docs/README.md",
+        "AISRT.bat",
         "install_runtime.bat",
         "start_gui.bat",
         "open_shell.bat",
         "README_PORTABLE.txt",
         "README.md",
+        "README.en.md",
         "SUPPORT.md",
         "LICENSE",
         "pyproject.toml",
@@ -414,6 +456,7 @@ try {
         "CONTRIBUTING.md",
         "LICENSE",
         "README.md",
+        "README.en.md",
         "SECURITY.md",
         "SUPPORT.md",
         "activate_env.bat",

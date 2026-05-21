@@ -1,16 +1,30 @@
-# AI 大模型字幕助手（AISRT）- 本地 AI 字幕生成与 SRT 翻译工具
+# AISRT：本地 AI 字幕生成工具，视频/音频转 SRT + 本地翻译
 
 语言：简体中文 | [English](README.en.md)
 
-AISRT 是一个本地运行的 AI 字幕生成工具，用于把视频、音频转换为带时间轴的 `.srt` 字幕。它使用本地大模型 ASR 进行多语言语音识别，结合强制对齐生成更准确的字幕时间轴，并支持本地 SRT 翻译，适合需要离线字幕生成、批量字幕处理和隐私友好工作流的个人用户。
+**AISRT** 是一个本地运行的 AI 字幕生成工具，用于把视频、音频转换为带时间轴的 `.srt` 字幕。它使用本地大模型 ASR 做多语言语音识别，结合强制对齐生成更准确的字幕时间轴，并支持本地 SRT 翻译，适合需要离线字幕生成、视频转 SRT、音频转 SRT、批量字幕处理和隐私友好工作流的个人用户。
+
+你可以用 AISRT：
+
+- 把 `mp4`、`mkv`、`mov`、`mp3`、`wav` 等媒体文件生成 `.srt` 字幕。
+- 在本机完成识别、时间轴对齐和字幕翻译，不自动上传媒体或字幕。
+- 用图形界面处理单个或多个文件，也可以用 CLI 做批量处理。
+- 先查看处理中的 `movie.preview.srt` 预览字幕，完成后再得到最终 `movie.srt`。
 
 项目定位很明确：个人桌面/命令行工具，优先保证简单、稳定、可维护。不做 Web UI，不做服务端，不接数据库。
 
-关键词：本地 AI 字幕生成、音视频转 SRT、多语言 ASR、字幕时间轴对齐、SRT 翻译、离线字幕工具、Windows 字幕生成、GUI 字幕软件、CLI 字幕批处理。
+如果你正在搜索：本地 AI 字幕生成、视频转 SRT、音频转 SRT、离线字幕工具、多语言 ASR、字幕时间轴对齐、SRT 翻译、Windows 字幕生成、GUI 字幕软件或 CLI 字幕批处理，AISRT 覆盖的就是这些场景。
 
 ## 界面预览
 
-![AISRT 本地 AI 字幕生成工具主界面，支持视频音频转 SRT、多语言识别和本地翻译](docs/assets/aisrt-main-window-zh.png)
+![AISRT 本地 AI 字幕生成工具主界面，支持视频转 SRT、音频转 SRT、多语言识别、本地翻译和预览字幕](docs/assets/aisrt-main-window-zh.png)
+
+## 新用户先看
+
+- 只想快速试用：按 [快速开始](#快速开始) 安装依赖后运行 `ai-sub-gui`。
+- 想批量生成字幕：看 [命令行](#命令行)，用 `ai-sub ".\media" --recursive`。
+- 已有字幕只想翻译：看 [SRT 字幕翻译](#srt-字幕翻译)，用 GUI 或 `ai-sub-translate`。
+- 担心隐私：看 [隐私与开源发布](#隐私与开源发布)，AISRT 默认在本机处理文件。
 
 ## 功能速览
 
@@ -21,6 +35,7 @@ AISRT 是一个本地运行的 AI 字幕生成工具，用于把视频、音频�
 | 本地推理 | 默认在本机运行模型，不调用 DashScope API，不依赖 `qwen3-asr-toolkit`。 |
 | 批量处理 | GUI 支持多文件队列；CLI 支持单文件和目录批处理。 |
 | 字幕后处理 | 自动去重、修复时间重叠、整理长行、清理 CJK 空格并重新编号。 |
+| 预览字幕 | 识别过程中写入 `movie.preview.srt`，便于长视频先查看已完成片段。 |
 | 本地 SRT 翻译 | 使用本地 HY-MT 翻译已有 SRT，支持多种翻译语言，并保留原编号和时间轴。 |
 
 > 说明：项目公开名称不使用模型厂商商标；Qwen3-ASR 与 Qwen3-ForcedAligner 只作为模型 ID 和技术依赖出现。
@@ -56,6 +71,13 @@ AISRT 是一个本地运行的 AI 字幕生成工具，用于把视频、音频�
 
 Windows 10/11 是主要支持环境。Linux 和 macOS 可自行验证。
 
+开始前先确认：
+
+- 已安装 Python 3.10-3.12，推荐 Python 3.11。
+- 已安装 FFmpeg，并且 `ffmpeg`、`ffprobe` 能在命令行中直接运行。
+- 推荐使用 NVIDIA GPU；CPU 可以运行，但处理长视频会明显变慢。
+- 首次使用远程模型 ID 时会下载模型权重，请预留磁盘空间。
+
 ```powershell
 git clone https://github.com/zkwi/AiSRT.git
 cd AiSRT
@@ -78,6 +100,8 @@ ai-sub-gui
 ```powershell
 ai-sub "movie.mp4" --overwrite
 ```
+
+完成后，默认会在 `movie.mp4` 旁边生成 `movie.srt`。长视频处理期间可以打开同目录的 `movie.preview.srt` 查看已识别片段；全部完成后会自动删除预览文件并重写最终字幕。
 
 也可以双击：
 
@@ -253,6 +277,12 @@ huggingface-cli download Qwen/Qwen3-ForcedAligner-0.6B --local-dir .\models\Qwen
 movie.srt
 ```
 
+处理过程中会临时写入预览字幕，方便提前查看已识别内容；完整处理成功后会删除预览文件，并重新写入最终字幕：
+
+```text
+movie.preview.srt
+```
+
 生成后会删除中间文件：
 
 ```text
@@ -356,11 +386,11 @@ git diff --check
 
 ## 发布构建
 
-Windows portable 包是轻量源码包，不包含 Python、PyTorch/CUDA 运行库、模型权重、FFmpeg、`.venv`、缓存、媒体、字幕、截图或日志。目标产物为：
+Windows portable 包采用“轻量下载 + 首次启动自动安装依赖”的方式：ZIP 不包含 Python、PyTorch/CUDA 运行库、模型权重、FFmpeg、`.venv`、缓存、媒体、字幕、截图或日志，避免安装包体积失控。目标产物为：
 
 ```text
-dist/release/AiSRT-v0.1.3-windows-portable.zip
-dist/release/aisrt-0.1.3-py3-none-any.whl
+dist/release/AiSRT-v0.1.4-windows-portable.zip
+dist/release/aisrt-0.1.4-py3-none-any.whl
 dist/release/SHA256SUMS.txt
 ```
 
@@ -372,11 +402,13 @@ dist/release/SHA256SUMS.txt
 
 约束：
 
+- Portable ZIP 包含 `AISRT.bat`，普通用户解压后优先双击它。
+- 首次运行 `AISRT.bat` 时会自动调用 `install_runtime.bat`，在当前目录创建 `.venv` 并安装 `requirements.txt` 中的 Python 依赖；后续启动会直接打开 GUI。
 - Portable ZIP 不包含模型权重、模型缓存、测试媒体、截图、日志或生成字幕。
 - Portable ZIP 不包含 Python 解释器、PyTorch/CUDA DLL 或其他本地运行环境。
-- 解压后运行 `install_runtime.bat`，脚本会在当前目录创建 `.venv` 并安装 `requirements.txt` 中的 Python 依赖。
 - 使用远程模型 ID 时，模型权重会在首次运行时下载到 Hugging Face 缓存目录。
 - FFmpeg 和 ffprobe 需要用户单独安装，并确保可在 `PATH` 中直接运行。
+- `start_gui.bat` 和 `open_shell.bat` 保留给需要手动启动或排查命令行环境的用户。
 - Release asset 上传前应保留 ZIP、wheel 和 `SHA256SUMS.txt` 三个文件。
 - `packaging/aisrt_portable.spec` 仅保留给维护者本地试验完整运行时打包，默认 Release 不使用它。
 

@@ -13,6 +13,7 @@ from aisrt.cli import (
     ensure_outputs_can_be_written,
     is_valid_cached_audio,
     parse_ffmpeg_out_time,
+    process_one,
     remove_intermediate_outputs,
     subprocess_no_window_kwargs,
 )
@@ -194,6 +195,85 @@ def test_transcribe_to_srt_text_batches_chunks_without_changing_order(monkeypatc
     assert language == "Japanese"
     assert transcript == "字幕1。字幕2。字幕3。"
     assert [caption.text for caption in captions] == ["字幕1。", "字幕2。", "字幕3。"]
+
+
+def test_transcribe_to_srt_text_reports_partial_srt_after_each_chunk(monkeypatch):
+    install_fake_qwen_utils(
+        monkeypatch,
+        [
+            ([0] * 16000, 0.0),
+            ([0] * 16000, 1.0),
+        ],
+    )
+
+    @dataclass
+    class Result:
+        language: str
+        text: str
+        time_stamps: object | None = None
+
+    class Model:
+        def __init__(self):
+            self.count = 0
+
+        def transcribe(self, **_kwargs):
+            self.count += 1
+            return [Result(language="Japanese", text=f"字幕{self.count}。")]
+
+    partials: list[str] = []
+
+    language, transcript, srt_text = transcribe_to_srt_text(
+        Model(),
+        "dummy.wav",
+        partial_srt_callback=partials.append,
+    )
+
+    assert language == "Japanese"
+    assert transcript == "字幕1。字幕2。"
+    assert [caption.text for caption in parse_srt(partials[0])] == ["字幕1。"]
+    assert [caption.text for caption in parse_srt(partials[1])] == ["字幕1。", "字幕2。"]
+    assert partials[-1] == srt_text
+
+
+def test_process_one_writes_preview_srt_during_asr_and_removes_after_success(monkeypatch, tmp_path):
+    media = tmp_path / "movie.mp4"
+    media.write_bytes(b"input")
+    audio = tmp_path / "audio.wav"
+    preview_srt = tmp_path / "movie.preview.srt"
+    observed: dict[str, str] = {}
+
+    monkeypatch.setattr(cli_module, "prepare_audio_for_asr", lambda *_args, **_kwargs: audio)
+
+    def fake_transcribe_to_srt_text(**kwargs):
+        partial_srt_callback = kwargs["partial_srt_callback"]
+        partial_srt_callback(
+            "1\n00:00:00,000 --> 00:00:01,000\nPreview caption.\n"
+        )
+        observed["preview_text"] = preview_srt.read_text(encoding="utf-8")
+        return (
+            "English",
+            "Final caption.",
+            "1\n00:00:00,000 --> 00:00:01,000\nFinal caption.\n",
+        )
+
+    monkeypatch.setattr(cli_module, "transcribe_to_srt_text", fake_transcribe_to_srt_text)
+
+    final_srt = process_one(
+        model=object(),
+        media_path=media,
+        out_dir=tmp_path,
+        audio_cache_dir=tmp_path,
+        context=None,
+        language="",
+        max_line_chars=40,
+        max_caption_chars=80,
+        chunk_seconds=45,
+    )
+
+    assert "Preview caption." in observed["preview_text"]
+    assert final_srt == tmp_path / "movie.srt"
+    assert "Final caption." in final_srt.read_text(encoding="utf-8")
+    assert not preview_srt.exists()
 
 
 def test_cached_audio_path_uses_source_path_hash():

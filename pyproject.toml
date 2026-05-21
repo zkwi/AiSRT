@@ -4,14 +4,25 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aisrt"
-version = "0.1.3"
-description = "Local CLI and GUI for generating and translating multilingual SRT subtitles with local ASR models."
+version = "0.1.4"
+description = "Local AI subtitle generator for video/audio to SRT, multilingual ASR, timestamp alignment, and local SRT translation."
 readme = "README.md"
 requires-python = ">=3.10,<3.13"
 authors = [{ name = "AISRT Contributors" }]
 license = "MIT"
 license-files = ["LICENSE"]
-keywords = ["asr", "subtitle", "srt", "translation", "pyqt", "speech-recognition", "video-to-srt"]
+keywords = [
+    "asr",
+    "audio-to-srt",
+    "local-ai",
+    "offline-subtitles",
+    "pyqt6",
+    "speech-recognition",
+    "srt",
+    "srt-translation",
+    "subtitle",
+    "video-to-srt",
+]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
@@ -32,6 +43,10 @@ dependencies = [
     "PyQt6>=6.7,<7",
 ]
 
+[project.urls]
+Homepage = "https://github.com/zkwi/AiSRT"
+Issues = "https://github.com/zkwi/AiSRT/issues"
+
 [project.scripts]
 ai-sub = "aisrt.cli:main"
 ai-sub-gui = "aisrt.gui:main"
@@ -49,7 +64,7 @@ dev = [
 include = ["aisrt*"]
 
 [tool.setuptools.package-data]
-aisrt = ["assets/*.svg"]
+aisrt = ["assets/*.svg", "assets/icons/*.svg"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -13,11 +13,26 @@ APP_FONT_POINT_SIZE = 12
 APP_DISPLAY_NAME = tr(DEFAULT_UI_LANGUAGE, "product_name")
 APP_PRODUCT_SUBTITLE = tr(DEFAULT_UI_LANGUAGE, "product_subtitle")
 
-APP_ICON_PATH = Path(__file__).with_name("assets") / "app.svg"
-FILE_ICON_PATH = Path(__file__).with_name("assets") / "file-yellow.svg"
-VIDEO_ICON_PATH = Path(__file__).with_name("assets") / "video-file.svg"
-AUDIO_ICON_PATH = Path(__file__).with_name("assets") / "audio-file.svg"
-PLAY_ICON_PATH = Path(__file__).with_name("assets") / "play-white.svg"
+ASSETS_DIR = Path(__file__).with_name("assets")
+ICONS_DIR = ASSETS_DIR / "icons"
+
+APP_ICON_PATH = ICONS_DIR / "app_logo_titlebar.svg"
+APP_HEADER_LOGO_PATH = ICONS_DIR / "app_logo.svg"
+ADD_FILE_FOLDER_ICON_PATH = ICONS_DIR / "add_file_folder.svg"
+ADD_FILE_PLUS_ICON_PATH = ICONS_DIR / "add_file_plus_circle.svg"
+PLAY_ICON_PATH = ICONS_DIR / "play_filled.svg"
+FILE_QUEUE_ICON_PATH = ICONS_DIR / "file_queue.svg"
+SETTINGS_ICON_PATH = ICONS_DIR / "settings_gear.svg"
+LOG_ICON_PATH = ICONS_DIR / "log_list.svg"
+INFO_ICON_PATH = ICONS_DIR / "info_circle.svg"
+UPLOAD_EMPTY_STATE_ICON_PATH = ICONS_DIR / "upload_empty_state.svg"
+MEDIA_ICON_PATH = ICONS_DIR / "media_file.svg"
+DOCUMENT_ICON_PATH = ICONS_DIR / "document_file.svg"
+
+# GUI 队列按方案使用统一媒体图标；常量名保留给既有调用。
+FILE_ICON_PATH = ADD_FILE_FOLDER_ICON_PATH
+VIDEO_ICON_PATH = MEDIA_ICON_PATH
+AUDIO_ICON_PATH = MEDIA_ICON_PATH
 
 FONT_FAMILY_CANDIDATES = [
     "Microsoft YaHei",
@@ -64,7 +79,7 @@ def load_app_icon() -> QIcon:
 
 
 def load_add_file_icon() -> QIcon:
-    return QIcon(str(FILE_ICON_PATH)) if FILE_ICON_PATH.exists() else QIcon()
+    return QIcon(str(ADD_FILE_FOLDER_ICON_PATH)) if ADD_FILE_FOLDER_ICON_PATH.exists() else QIcon()
 
 
 def load_svg_icon(path: Path) -> QIcon:

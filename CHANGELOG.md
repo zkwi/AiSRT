@@ -6,6 +6,15 @@ This project follows a simple changelog style for now: group user-visible change
 
 ## Unreleased
 
+## 0.1.4 - 2026-05-21
+
+- Added live preview subtitles during ASR processing through `movie.preview.srt`, then rewrote the final `movie.srt` after full post-processing.
+- Improved the README and English README for first-time users, GitHub discoverability, clearer setup steps, preview subtitle behavior, and release package expectations.
+- Refreshed Chinese and English GUI screenshots without local private paths.
+- Added a one-click `AISRT.bat` launcher to the Windows portable ZIP while keeping the package lightweight by not bundling Python, PyTorch/CUDA, FFmpeg, model weights, caches, media, subtitles, or logs.
+- Hardened portable packaging checks so release ZIPs must include the launcher, bilingual README files, support docs, required runtime scripts, and no forbidden runtime artifacts.
+- Packaged the refreshed GUI SVG icon set and tightened GUI tests around the updated assets.
+
 ## 0.1.3 - 2026-05-06
 
 - Lowered the default ASR `max_new_tokens` limit from 2048 to 1536 after local sample testing, keeping the stable 1.7B model, 45-second chunks and batch size 1 defaults.

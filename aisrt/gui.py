@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 from PyQt6.QtCore import QLocale, QSettings, QSize, Qt, QThread, QTimer, QUrl
-from PyQt6.QtGui import QAction, QDesktopServices, QGuiApplication, QIcon
+from PyQt6.QtGui import QAction, QColor, QDesktopServices, QGuiApplication, QIcon
 from PyQt6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (
     QFileDialog,
     QFrame,
     QGridLayout,
+    QGraphicsDropShadowEffect,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -35,15 +36,21 @@ from PyQt6.QtWidgets import (
 from .cli import MEDIA_EXTENSIONS
 from .diagnostics import blocking_messages, run_diagnostics
 from .gui_assets import (
+    ADD_FILE_PLUS_ICON_PATH,
     APP_DISPLAY_NAME,
     APP_FONT_POINT_SIZE,
+    APP_HEADER_LOGO_PATH,
     APP_ICON_PATH,
     APP_PRODUCT_SUBTITLE,
     AUDIO_EXTENSIONS,
     AUDIO_ICON_PATH,
+    FILE_QUEUE_ICON_PATH,
     FILE_ICON_PATH,
     FONT_FAMILY_CANDIDATES,
+    LOG_ICON_PATH,
     PLAY_ICON_PATH,
+    SETTINGS_ICON_PATH,
+    UPLOAD_EMPTY_STATE_ICON_PATH,
     VIDEO_EXTENSIONS,
     VIDEO_ICON_PATH,
     apply_application_font,
@@ -183,7 +190,13 @@ class MainWindow(QMainWindow):
 
         self.setWindowTitle(APP_DISPLAY_NAME)
         self.app_icon = load_app_icon()
+        self.header_logo_icon = load_svg_icon(APP_HEADER_LOGO_PATH)
         self.add_file_icon = load_add_file_icon()
+        self.empty_add_file_icon = load_svg_icon(ADD_FILE_PLUS_ICON_PATH)
+        self.file_queue_icon = load_svg_icon(FILE_QUEUE_ICON_PATH)
+        self.settings_icon = load_svg_icon(SETTINGS_ICON_PATH)
+        self.log_icon = load_svg_icon(LOG_ICON_PATH)
+        self.empty_state_icon = load_svg_icon(UPLOAD_EMPTY_STATE_ICON_PATH)
         self.video_file_icon = load_svg_icon(VIDEO_ICON_PATH)
         self.audio_file_icon = load_svg_icon(AUDIO_ICON_PATH)
         self.play_icon = load_svg_icon(PLAY_ICON_PATH)
@@ -487,25 +500,47 @@ class MainWindow(QMainWindow):
         button: QPushButton | QToolButton,
         icon: QStyle.StandardPixmap | None = None,
     ) -> None:
-        button.setIconSize(QSize(18, 18))
+        button.setIconSize(QSize(20, 20))
         button.setCursor(Qt.CursorShape.PointingHandCursor)
         if icon is not None:
             button.setIcon(self.standard_icon(icon))
         else:
             button.setIcon(QIcon())
 
-    def prepare_add_file_button(self, button: QPushButton) -> None:
-        button.setProperty("iconRole", "add-file")
+    def prepare_add_file_button(
+        self,
+        button: QPushButton,
+        icon: QIcon | None = None,
+        icon_role: str = "add-file",
+    ) -> None:
+        button.setProperty("iconRole", icon_role)
         self.prepare_button(button)
-        if self.add_file_icon.isNull():
+        add_icon = icon or self.add_file_icon
+        if add_icon.isNull():
             button.setIcon(self.standard_icon(QStyle.StandardPixmap.SP_FileIcon))
         else:
-            button.setIcon(self.add_file_icon)
+            button.setIcon(add_icon)
+
+    def icon_label(self, icon: QIcon, size: int, object_name: str = "SectionIcon") -> QLabel:
+        label = QLabel()
+        label.setObjectName(object_name)
+        label.setFixedSize(size, size)
+        label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        if not icon.isNull():
+            label.setPixmap(icon.pixmap(QSize(size, size)))
+        return label
+
+    def apply_card_shadow(self, panel: QFrame) -> None:
+        shadow = QGraphicsDropShadowEffect(panel)
+        shadow.setBlurRadius(24)
+        shadow.setOffset(0, 8)
+        shadow.setColor(QColor(15, 23, 42, 16))
+        panel.setGraphicsEffect(shadow)
 
     def media_file_icon(self, path: Path) -> QIcon:
-        suffix = path.suffix.lower()
-        if suffix in VIDEO_EXTENSIONS and not self.video_file_icon.isNull():
+        if not self.video_file_icon.isNull():
             return self.video_file_icon
+        suffix = path.suffix.lower()
         if suffix in AUDIO_EXTENSIONS and not self.audio_file_icon.isNull():
             return self.audio_file_icon
         return self.standard_icon(QStyle.StandardPixmap.SP_FileIcon)
@@ -532,7 +567,7 @@ class MainWindow(QMainWindow):
             self.table.setCellWidget(row, 1, widget)
         if key != "file_status_processing":
             progress = None
-        widget.set_status(self.status_icon_for_key(key), self.t(key), progress)
+        widget.set_status(self.status_icon_for_key(key), self.t(key), progress, key)
 
     def prepare_combo(self, combo: QComboBox, max_visible_items: int = 12) -> None:
         combo.setMaxVisibleItems(max_visible_items)
@@ -547,10 +582,15 @@ class MainWindow(QMainWindow):
 
         self.logo_label = QLabel("A")
         self.logo_label.setObjectName("AppLogo")
-        self.logo_label.setFixedSize(44, 44)
+        self.logo_label.setFixedSize(64, 64)
         self.logo_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        if not self.app_icon.isNull():
-            self.logo_label.setPixmap(self.app_icon.pixmap(QSize(44, 44)))
+        header_logo = (
+            self.header_logo_icon
+            if not self.header_logo_icon.isNull()
+            else self.app_icon
+        )
+        if not header_logo.isNull():
+            self.logo_label.setPixmap(header_logo.pixmap(QSize(64, 64)))
 
         title_box = QVBoxLayout()
         title_box.setSpacing(2)
@@ -617,16 +657,19 @@ class MainWindow(QMainWindow):
     def build_file_panel(self) -> QWidget:
         panel = QFrame()
         panel.setProperty("role", "card")
+        self.apply_card_shadow(panel)
         layout = QVBoxLayout(panel)
         layout.setContentsMargins(16, 14, 16, 16)
         layout.setSpacing(12)
 
         header = QHBoxLayout()
         header.setSpacing(8)
+        self.file_queue_icon_label = self.icon_label(self.file_queue_icon, 24)
         self.file_queue_title_label = QLabel("文件队列")
         self.file_queue_title_label.setObjectName("SectionTitle")
         self.file_count_label = QLabel("0 个文件")
         self.file_count_label.setObjectName("MutedText")
+        header.addWidget(self.file_queue_icon_label)
         header.addWidget(self.file_queue_title_label)
         header.addWidget(self.file_count_label)
         header.addStretch()
@@ -636,18 +679,28 @@ class MainWindow(QMainWindow):
         self.empty_state.setObjectName("EmptyState")
         self.empty_state.setMinimumHeight(240)
         empty_layout = QVBoxLayout(self.empty_state)
-        empty_layout.setContentsMargins(0, 16, 0, 16)
-        empty_layout.setSpacing(8)
+        empty_layout.setContentsMargins(0, 4, 0, 4)
+        empty_layout.setSpacing(6)
         empty_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.empty_illustration_label = self.icon_label(
+            self.empty_state_icon,
+            112,
+            "EmptyIllustration",
+        )
         self.empty_title_label = QLabel("还没有添加文件")
         self.empty_title_label.setObjectName("SectionTitle")
         self.empty_hint_label = QLabel("点击“添加文件”选择多个媒体文件，或直接把文件拖入窗口。")
         self.empty_hint_label.setObjectName("MutedText")
         self.empty_hint_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.empty_add_files_button = QPushButton("添加文件")
+        self.empty_add_files_button.setObjectName("EmptyAddFilesButton")
         self.empty_add_files_button.setProperty("variant", "primary")
         self.empty_add_files_button.setToolTip("选择一个或多个视频、音频文件")
-        self.prepare_add_file_button(self.empty_add_files_button)
+        self.prepare_add_file_button(
+            self.empty_add_files_button,
+            self.empty_add_file_icon,
+        )
+        empty_layout.addWidget(self.empty_illustration_label, 0, Qt.AlignmentFlag.AlignCenter)
         empty_layout.addWidget(self.empty_title_label, 0, Qt.AlignmentFlag.AlignCenter)
         empty_layout.addWidget(self.empty_hint_label, 0, Qt.AlignmentFlag.AlignCenter)
         empty_layout.addWidget(self.empty_add_files_button, 0, Qt.AlignmentFlag.AlignCenter)
@@ -660,16 +713,26 @@ class MainWindow(QMainWindow):
         self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
         self.table.horizontalHeader().setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         self.table.horizontalHeader().setMinimumHeight(44)
-        self.table.setColumnWidth(1, 320)
+        self.table.setColumnWidth(1, 300)
         self.table.verticalHeader().setVisible(False)
         self.table.verticalHeader().setDefaultSectionSize(64)
-        self.table.setMinimumHeight(44 + 64 * 5 + 18)
+        self.table.setMinimumHeight(44 + 64 * 3 + 18)
+        self.table.setWordWrap(False)
+        self.table.setTextElideMode(Qt.TextElideMode.ElideMiddle)
         self.table.setAlternatingRowColors(False)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setShowGrid(False)
         self.table.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+
+        self.queue_table_frame = QFrame()
+        self.queue_table_frame.setObjectName("QueueTableFrame")
+        self.queue_table_frame.setMinimumHeight(self.table.minimumHeight() + 2)
+        table_frame_layout = QVBoxLayout(self.queue_table_frame)
+        table_frame_layout.setContentsMargins(1, 1, 1, 1)
+        table_frame_layout.setSpacing(0)
+        table_frame_layout.addWidget(self.table)
 
         self.queue_context_menu = QMenu(self.table)
         self.queue_context_menu.setObjectName("ActionMenu")
@@ -682,18 +745,20 @@ class MainWindow(QMainWindow):
         self.queue_context_menu.addAction(self.clear_action)
 
         layout.addWidget(self.empty_state, 1)
-        layout.addWidget(self.table, 4)
+        layout.addWidget(self.queue_table_frame, 4)
         return panel
 
     def build_settings_panel(self) -> QWidget:
         panel = QFrame()
         panel.setProperty("role", "card")
+        self.apply_card_shadow(panel)
         layout = QVBoxLayout(panel)
         layout.setContentsMargins(16, 14, 16, 16)
         layout.setSpacing(12)
 
         title_row = QHBoxLayout()
         title_row.setSpacing(8)
+        self.settings_icon_label = self.icon_label(self.settings_icon, 24)
         self.settings_title_label = QLabel("常用设置")
         self.settings_title_label.setObjectName("SectionTitle")
         self.advanced_button = QToolButton()
@@ -704,6 +769,7 @@ class MainWindow(QMainWindow):
         self.advanced_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
         self.advanced_button.setArrowType(Qt.ArrowType.NoArrow)
         self.prepare_button(self.advanced_button)
+        title_row.addWidget(self.settings_icon_label)
         title_row.addWidget(self.settings_title_label)
         title_row.addStretch()
         title_row.addWidget(self.translation_button)
@@ -734,7 +800,7 @@ class MainWindow(QMainWindow):
         self.enable_translation_check.setToolTip("处理时先生成原始字幕，再输出翻译语言字幕")
 
         self.profile_combo = QComboBox()
-        self.profile_combo.setMinimumWidth(180)
+        self.profile_combo.setMinimumWidth(220)
         self.profile_combo.setToolTip("推荐适合大多数情况，低显存会使用更保守的参数")
         self.prepare_combo(self.profile_combo)
 
@@ -798,6 +864,7 @@ class MainWindow(QMainWindow):
         self.translation_source_edit.setPlaceholderText("选择要翻译的 .srt 文件")
         self.translation_browse_button = QPushButton("选择 SRT")
         self.translation_browse_button.setProperty("variant", "secondary")
+        self.translation_browse_button.setMinimumWidth(176)
         self.prepare_button(self.translation_browse_button)
         source_row = QHBoxLayout()
         source_row.setSpacing(8)
@@ -836,9 +903,11 @@ class MainWindow(QMainWindow):
         action_row.setSpacing(8)
         self.translation_start_button = QPushButton("开始翻译")
         self.translation_start_button.setProperty("variant", "primary")
+        self.translation_start_button.setMinimumWidth(320)
         self.prepare_button(self.translation_start_button)
         self.translation_stop_button = QPushButton("停止")
         self.translation_stop_button.setProperty("variant", "secondary")
+        self.translation_stop_button.setMinimumWidth(128)
         self.translation_stop_button.setEnabled(False)
         self.prepare_button(self.translation_stop_button)
         self.translation_feedback_label = QLabel("")
@@ -974,15 +1043,18 @@ class MainWindow(QMainWindow):
     def build_log_panel(self) -> QWidget:
         panel = QFrame()
         panel.setProperty("role", "card")
+        self.apply_card_shadow(panel)
         layout = QVBoxLayout(panel)
         layout.setContentsMargins(16, 14, 16, 16)
         layout.setSpacing(10)
 
         header = QHBoxLayout()
+        self.log_icon_label = self.icon_label(self.log_icon, 24)
         self.log_title_label = QLabel("运行日志")
         self.log_title_label.setObjectName("SectionTitle")
         self.show_technical_log_check = QCheckBox("显示详细日志")
         self.show_technical_log_check.setToolTip("默认只显示关键进度和问题提示；遇到问题时可勾选查看完整细节")
+        header.addWidget(self.log_icon_label)
         header.addWidget(self.log_title_label)
         header.addStretch()
         header.addWidget(self.show_technical_log_check)
@@ -1159,13 +1231,16 @@ class MainWindow(QMainWindow):
 
         file_item = QTableWidgetItem(path.name)
         file_item.setIcon(self.media_file_icon(path))
+        file_item.setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         file_item.setToolTip(str(path))
         status_item = QTableWidgetItem("")
         status_item.setData(STATUS_ROLE, "file_status_waiting")
+        status_item.setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         status_item.setToolTip(self.t("file_status_waiting"))
         out_dir = str(path.parent)
         output_item = QTableWidgetItem(out_dir)
         output_item.setIcon(self.standard_icon(QStyle.StandardPixmap.SP_DirIcon))
+        output_item.setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         output_item.setToolTip(out_dir)
 
         self.table.setItem(row, 0, file_item)
@@ -1636,6 +1711,7 @@ class MainWindow(QMainWindow):
         count = len(self.files)
         self.file_count_label.setText(format_file_count(self.ui_language, count))
         self.empty_state.setVisible(not has_files)
+        self.queue_table_frame.setVisible(has_files)
         self.table.setVisible(has_files)
         self.start_button.setEnabled(has_files and not running)
         self.update_queue_actions()

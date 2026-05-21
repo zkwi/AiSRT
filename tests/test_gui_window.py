@@ -163,7 +163,7 @@ def test_main_window_uses_native_styles_and_system_font():
     assert window.table.horizontalHeader().sectionResizeMode(1) == QHeaderView.ResizeMode.Fixed
     assert window.table.columnWidth(1) >= 300
     assert window.table.verticalHeader().defaultSectionSize() >= 64
-    assert window.table.minimumHeight() >= 44 + 64 * 5
+    assert window.table.minimumHeight() >= 44 + 64 * 3
     assert window.empty_state.minimumHeight() >= 220
     assert window.table.focusPolicy() == Qt.FocusPolicy.NoFocus
     assert (
@@ -807,7 +807,7 @@ def test_add_files_dialog_falls_back_when_last_directory_is_missing(tmp_path, mo
     window.close()
 
 
-def test_queue_uses_distinct_media_type_icons(tmp_path):
+def test_queue_uses_packaged_media_icon(tmp_path):
     window = MainWindow(ui_language="zh-Hans")
     video_path = tmp_path / "movie.mp4"
     audio_path = tmp_path / "voice.mp3"
@@ -817,7 +817,8 @@ def test_queue_uses_distinct_media_type_icons(tmp_path):
     window.add_paths([video_path, audio_path])
 
     assert window.table.item(0, 0).icon().cacheKey() == window.video_file_icon.cacheKey()
-    assert window.table.item(1, 0).icon().cacheKey() == window.audio_file_icon.cacheKey()
+    assert window.table.item(1, 0).icon().cacheKey() == window.video_file_icon.cacheKey()
+    assert VIDEO_ICON_PATH == AUDIO_ICON_PATH
 
     window.close()
 

@@ -371,6 +371,7 @@ def transcribe_to_srt_text(
     chunk_seconds: int = DEFAULT_CHUNK_SECONDS,
     batch_size: int = 1,
     progress: Progress | None = None,
+    partial_srt_callback: Callable[[str], None] | None = None,
     should_stop: Callable[[], bool] | None = None,
 ) -> tuple[str, str, str]:
     from qwen_asr.inference.utils import SAMPLE_RATE, normalize_audio_input, split_audio_into_chunks
@@ -458,5 +459,7 @@ def transcribe_to_srt_text(
             percent = int(index / total * 100)
             remaining = estimate_remaining_time(time.perf_counter() - overall_started_at, index, total)
             log(f"[ASR] {index}/{total} 完成，用时 {elapsed:.1f}s，总进度 {percent}%，剩余 {remaining}")
+            if partial_srt_callback:
+                partial_srt_callback(format_srt(captions))
 
     return merge_language_names(languages), "".join(transcript_parts), format_srt(captions)

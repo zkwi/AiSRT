@@ -51,36 +51,36 @@ GUI 相关改动额外确认：
 构建命令：
 
 ```powershell
-.\scripts\build_portable.ps1 -Version 0.1.3
+.\scripts\build_portable.ps1 -Version 0.1.4
 ```
 
 产物应位于 `dist/release/`：
 
-- [ ] `AiSRT-v0.1.3-windows-portable.zip`
-- [ ] `aisrt-0.1.3-py3-none-any.whl`
+- [ ] `AiSRT-v0.1.4-windows-portable.zip`
+- [ ] `aisrt-0.1.4-py3-none-any.whl`
 - [ ] `SHA256SUMS.txt`
 
 打包约束：
 
-- [ ] ZIP 中包含 `install_runtime.bat`、`start_gui.bat`、`open_shell.bat`、`README_PORTABLE.txt`、`README.md`、`SUPPORT.md`、`LICENSE`、`CHANGELOG.md`、`requirements.txt` 和 `requirements-torch-cu130.txt`。
+- [ ] ZIP 中包含 `AISRT.bat`、`install_runtime.bat`、`start_gui.bat`、`open_shell.bat`、`README_PORTABLE.txt`、`README.md`、`README.en.md`、`SUPPORT.md`、`LICENSE`、`CHANGELOG.md`、`requirements.txt` 和 `requirements-torch-cu130.txt`。
 - [ ] ZIP 中不包含 Python 解释器、PyTorch/CUDA DLL、`.venv/`、模型权重、`.hf_cache/`、`models/`、测试媒体、截图、运行日志、生成字幕或本机绝对路径。
 - [ ] 模型权重依赖程序首次运行时按远程模型 ID 下载，不随 Release asset 分发。
-- [ ] Python 依赖由 `install_runtime.bat` 在用户本地 `.venv` 中安装，不随 Release asset 分发。
+- [ ] Python 依赖由 `AISRT.bat` 首次启动时自动调用 `install_runtime.bat` 安装到用户本地 `.venv`，不随 Release asset 分发。
 - [ ] FFmpeg 和 ffprobe 不随当前 ZIP 分发，Release notes 需提醒用户手动安装并加入 `PATH`。
-- [ ] 解压 ZIP 后运行 `install_runtime.bat` 可完成依赖安装，随后 `start_gui.bat` 可启动 GUI。
+- [ ] 解压 ZIP 后双击 `AISRT.bat` 可完成首次依赖安装并启动 GUI；`start_gui.bat` 和 `open_shell.bat` 保留给高级用户排查。
 - [ ] GitHub Actions CI 在 PR 上通过，至少覆盖轻量单元测试、compileall、入口检查、wheel 构建和空白字符检查。
 - [ ] `RELEASE_NOTES.md` 包含简体中文和英文说明，且中文按 UTF-8 正常显示。
 
 GitHub Release：
 
 ```powershell
-git tag v0.1.3
-git push origin v0.1.3
-gh release create v0.1.3 `
-  dist/release/AiSRT-v0.1.3-windows-portable.zip `
-  dist/release/aisrt-0.1.3-py3-none-any.whl `
+git tag v0.1.4
+git push origin v0.1.4
+gh release create v0.1.4 `
+  dist/release/AiSRT-v0.1.4-windows-portable.zip `
+  dist/release/aisrt-0.1.4-py3-none-any.whl `
   dist/release/SHA256SUMS.txt `
-  --title "AISRT v0.1.3" `
+  --title "AISRT v0.1.4" `
   --notes-file dist/release/RELEASE_NOTES.md
 ```
 

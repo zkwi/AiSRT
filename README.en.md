@@ -1,16 +1,30 @@
-# AISRT - Local AI Subtitle Generator and SRT Translation Tool
+# AISRT: Local AI Subtitle Generator for Video/Audio to SRT + Local Translation
 
 Language: [简体中文](README.md) | English
 
-AISRT is a local AI subtitle generator for converting video and audio files into timestamped `.srt` subtitles. It uses local large-model ASR for multilingual speech recognition, combines forced alignment for more accurate subtitle timing, and supports local SRT translation for privacy-friendly offline subtitle workflows.
+**AISRT** is a local AI subtitle generator for converting video and audio files into timestamped `.srt` subtitles. It uses local large-model ASR for multilingual speech recognition, combines forced alignment for more accurate subtitle timing, and supports local SRT translation for privacy-friendly offline subtitle workflows.
+
+You can use AISRT to:
+
+- Generate `.srt` subtitles from `mp4`, `mkv`, `mov`, `mp3`, `wav`, and other media files.
+- Keep recognition, timestamp alignment, and subtitle translation on your own machine.
+- Process one file or multiple files from the GUI, or automate batches from the CLI.
+- Preview long jobs through `movie.preview.srt` before the final `movie.srt` is rewritten.
 
 The project is intentionally scoped as a personal desktop and command-line tool. It prioritizes simplicity, stability, and maintainability. It is not a web UI, backend service, database-backed app, or hosted subtitle platform.
 
-Keywords: local AI subtitle generator, video to SRT, audio to SRT, multilingual ASR, subtitle alignment, SRT translation, offline subtitle tool, Windows subtitle generator, GUI subtitle app, CLI subtitle batch processing.
+If you are looking for a local AI subtitle generator, video to SRT converter, audio to SRT tool, offline subtitle tool, multilingual ASR workflow, subtitle timestamp alignment, SRT translation, Windows subtitle generator, GUI subtitle app, or CLI subtitle batch processor, AISRT is built for those use cases.
 
 ## Preview
 
-![AISRT local AI subtitle generator main window for video to SRT, audio to SRT, multilingual ASR, and local translation](docs/assets/aisrt-main-window-en.png)
+![AISRT local AI subtitle generator main window for video to SRT, audio to SRT, multilingual ASR, local translation, and preview subtitles](docs/assets/aisrt-main-window-en.png)
+
+## Start Here
+
+- Want the simplest path? Follow [Quick Start](#quick-start), then run `ai-sub-gui`.
+- Need batch subtitles? See [CLI](#cli) and use `ai-sub ".\media" --recursive`.
+- Already have subtitles to translate? See [SRT Translation](#srt-translation) and use the GUI or `ai-sub-translate`.
+- Care about privacy? See [Privacy and Open Source Publishing](#privacy-and-open-source-publishing); AISRT keeps processing local by default.
 
 ## Features
 
@@ -21,6 +35,7 @@ Keywords: local AI subtitle generator, video to SRT, audio to SRT, multilingual 
 | Local inference | Runs models locally by default. It does not call DashScope APIs or depend on `qwen3-asr-toolkit`. |
 | Batch processing | The GUI supports a multi-file queue; the CLI supports single-file and directory batch processing. |
 | Subtitle post-processing | Deduplicates text, fixes overlapping timestamps, wraps long lines, cleans CJK spacing, and renumbers subtitles. |
+| Preview subtitles | Writes `movie.preview.srt` during recognition, useful for checking completed chunks in long videos. |
 | Local SRT translation | Translates existing SRT files with local HY-MT models, supports multiple translation languages, and preserves numbering and timestamps. |
 
 > Note: Public project naming uses AISRT. Qwen3-ASR and Qwen3-ForcedAligner appear only as model IDs and technical dependencies.
@@ -56,6 +71,13 @@ Video/audio file
 
 Windows 10/11 is the primary supported environment. Linux and macOS may work but are not the main validation targets.
 
+Before starting, check that:
+
+- Python 3.10-3.12 is installed. Python 3.11 is recommended.
+- FFmpeg is installed, and both `ffmpeg` and `ffprobe` work from the command line.
+- An NVIDIA GPU is recommended. CPU can run, but long videos will be much slower.
+- First-time use with remote model IDs downloads model weights, so reserve enough disk space.
+
 ```powershell
 git clone https://github.com/zkwi/AiSRT.git
 cd AiSRT
@@ -78,6 +100,8 @@ Process one file from the CLI:
 ```powershell
 ai-sub "movie.mp4" --overwrite
 ```
+
+By default, AISRT writes `movie.srt` next to `movie.mp4`. During long jobs, you can open `movie.preview.srt` in the same folder to inspect recognized chunks; after the full run completes, AISRT removes the preview file and rewrites the final subtitle.
 
 You can also use the helper scripts:
 
@@ -253,6 +277,12 @@ Default output:
 movie.srt
 ```
 
+During processing, AISRT writes a temporary preview subtitle so users can inspect recognized content before the full run finishes. After successful completion, the preview file is removed and the final subtitle is rewritten:
+
+```text
+movie.preview.srt
+```
+
 Intermediate files are removed after generation:
 
 ```text
@@ -356,13 +386,13 @@ git diff --check
 
 ## Release Build
 
-The Windows portable package is a lightweight source package. It does not include Python, PyTorch/CUDA runtimes, model weights, FFmpeg, `.venv`, caches, media files, subtitles, screenshots, or logs.
+The Windows portable package uses a lightweight download plus first-launch dependency setup. The ZIP does not include Python, PyTorch/CUDA runtimes, model weights, FFmpeg, `.venv`, caches, media files, subtitles, screenshots, or logs, so the release asset stays small.
 
 Expected artifacts:
 
 ```text
-dist/release/AiSRT-v0.1.3-windows-portable.zip
-dist/release/aisrt-0.1.3-py3-none-any.whl
+dist/release/AiSRT-v0.1.4-windows-portable.zip
+dist/release/aisrt-0.1.4-py3-none-any.whl
 dist/release/SHA256SUMS.txt
 ```
 
@@ -374,11 +404,13 @@ Build command:
 
 Release constraints:
 
+- The portable ZIP includes `AISRT.bat`; regular users should double-click it after extracting the archive.
+- On first launch, `AISRT.bat` calls `install_runtime.bat` automatically to create `.venv` in the current directory and install `requirements.txt`; later launches open the GUI directly.
 - The portable ZIP does not contain model weights, model cache, test media, screenshots, logs, or generated subtitles.
 - The portable ZIP does not contain Python, PyTorch/CUDA DLLs, or other local runtime files.
-- After extraction, run `install_runtime.bat`; it creates `.venv` in the current directory and installs `requirements.txt`.
 - Remote model IDs download model weights to the Hugging Face cache on first run.
 - FFmpeg and ffprobe must be installed separately and available from `PATH`.
+- `start_gui.bat` and `open_shell.bat` remain available for users who want manual startup or command-line troubleshooting.
 - Upload the ZIP, wheel, and `SHA256SUMS.txt` as release assets.
 - `packaging/aisrt_portable.spec` is kept only for local maintainer experiments with full-runtime packaging. It is not used for the default release.
 
