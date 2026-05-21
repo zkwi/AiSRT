@@ -1,19 +1,19 @@
-# AISRT: Local AI Subtitle Generator for Video/Audio to SRT + Local Translation
+# AISRT: Local AI Subtitle Generator for Video/Audio to SRT and Local Translation
 
 Language: [简体中文](README.md) | English
 
-**AISRT** is a local AI subtitle generator for converting video and audio files into timestamped `.srt` subtitles. It uses local large-model ASR for multilingual speech recognition, combines forced alignment for more accurate subtitle timing, and supports local SRT translation for privacy-friendly offline subtitle workflows.
+**AISRT** is a local AI subtitle generator for Windows desktop and command-line workflows. It converts video and audio files into timestamped `.srt` subtitles with multilingual ASR, subtitle timestamp alignment, GUI multi-file queues, CLI batch processing, and local SRT translation. Media files, subtitles, caches, and logs stay on your machine by default, making AISRT useful for offline subtitles, video to SRT, audio to SRT, and privacy-sensitive personal subtitle workflows.
 
 You can use AISRT to:
 
-- Generate `.srt` subtitles from `mp4`, `mkv`, `mov`, `mp3`, `wav`, and other media files.
-- Keep recognition, timestamp alignment, and subtitle translation on your own machine.
-- Process one file or multiple files from the GUI, or automate batches from the CLI.
-- Preview long jobs through `movie.preview.srt` before the final `movie.srt` is rewritten.
+- Generate `.srt` subtitles from common media files such as `mp4`, `mkv`, `mov`, `mp3`, and `wav`.
+- Keep speech recognition, timestamp alignment, and subtitle translation on your own machine.
+- Process one file or multiple files from the GUI, or automate subtitle batches from the CLI.
+- Preview long video jobs through `movie.preview.srt` before the final `movie.srt` is written.
 
 The project is intentionally scoped as a personal desktop and command-line tool. It prioritizes simplicity, stability, and maintainability. It is not a web UI, backend service, database-backed app, or hosted subtitle platform.
 
-If you are looking for a local AI subtitle generator, video to SRT converter, audio to SRT tool, offline subtitle tool, multilingual ASR workflow, subtitle timestamp alignment, SRT translation, Windows subtitle generator, GUI subtitle app, or CLI subtitle batch processor, AISRT is built for those use cases.
+Common search use cases: local AI subtitle generator, video to SRT converter, audio to SRT tool, offline subtitle tool, multilingual ASR, speech recognition subtitles, subtitle timestamp alignment, SRT translation, Windows subtitle generator, GUI subtitle app, and CLI subtitle batch processor.
 
 ## Preview
 

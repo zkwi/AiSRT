@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "aisrt"
 version = "0.1.4"
-description = "Local AI subtitle generator for video/audio to SRT, multilingual ASR, timestamp alignment, and local SRT translation."
+description = "Local AI subtitle generator for video/audio to SRT with multilingual ASR, timestamp alignment, GUI/CLI batch processing, and local SRT translation."
 readme = "README.md"
 requires-python = ">=3.10,<3.13"
 authors = [{ name = "AISRT Contributors" }]
@@ -14,14 +14,21 @@ license-files = ["LICENSE"]
 keywords = [
     "asr",
     "audio-to-srt",
+    "cli-subtitles",
+    "gui-subtitles",
     "local-ai",
+    "multilingual-asr",
     "offline-subtitles",
     "pyqt6",
     "speech-recognition",
     "srt",
     "srt-translation",
     "subtitle",
+    "subtitle-generator",
+    "subtitle-translation",
+    "timestamp-alignment",
     "video-to-srt",
+    "windows-subtitles",
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
