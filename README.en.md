@@ -283,12 +283,7 @@ During processing, AISRT writes a temporary preview subtitle so users can inspec
 movie.preview.srt
 ```
 
-Intermediate files are removed after generation:
-
-```text
-movie.raw.srt
-movie.txt
-```
+AISRT removes only preview files created by the current run. It does not guess and delete same-stem `.txt` or `.raw.srt` files. Before loading models, batch jobs check final, translated, and preview subtitle paths for filename collisions. Subtitle files are written through atomic replacement so an existing file remains intact if a write fails.
 
 ## FAQ
 
@@ -391,8 +386,8 @@ The Windows portable package uses a lightweight download plus first-launch depen
 Expected artifacts:
 
 ```text
-dist/release/AiSRT-v0.1.4-windows-portable.zip
-dist/release/aisrt-0.1.4-py3-none-any.whl
+dist/release/AiSRT-v0.1.5-windows-portable.zip
+dist/release/aisrt-0.1.5-py3-none-any.whl
 dist/release/SHA256SUMS.txt
 ```
 

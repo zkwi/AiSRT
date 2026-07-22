@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aisrt"
-version = "0.1.4"
+version = "0.1.5"
 description = "Local AI subtitle generator for video/audio to SRT with multilingual ASR, timestamp alignment, GUI/CLI batch processing, and local SRT translation."
 readme = "README.md"
 requires-python = ">=3.10,<3.13"

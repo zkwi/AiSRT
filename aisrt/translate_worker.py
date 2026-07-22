@@ -7,6 +7,7 @@ import re
 from PyQt6.QtCore import QObject, pyqtSignal
 
 from .errors import ProcessingCancelled
+from .file_store import atomic_write_text
 from .local_translate import (
     DEFAULT_CONTEXT_SIZE,
     DEFAULT_TRANSLATION_CHUNK_SIZE,
@@ -15,6 +16,7 @@ from .local_translate import (
     resolve_translation_model,
     translate_srt_text,
 )
+from .postprocess import require_valid_srt
 from .translate_cli import ensure_output_can_be_written, ensure_srt_input
 from .user_messages import friendly_error_message
 
@@ -58,8 +60,13 @@ class SrtTranslationWorker(QObject):
     def run(self) -> None:
         try:
             ensure_srt_input(self.options.input_path)
-            ensure_output_can_be_written(self.options.output_path, overwrite=self.options.overwrite)
-            self.options.output_path.parent.mkdir(parents=True, exist_ok=True)
+            ensure_output_can_be_written(
+                self.options.output_path,
+                overwrite=self.options.overwrite,
+                input_path=self.options.input_path,
+            )
+            source = self.options.input_path.read_text(encoding="utf-8-sig")
+            require_valid_srt(source)
 
             if self.should_stop():
                 raise ProcessingCancelled("用户已取消处理。")
@@ -74,8 +81,6 @@ class SrtTranslationWorker(QObject):
                 local_files_only=self.options.local_files_only,
             )
             translator = make_model_translator(runtime, max_new_tokens=self.options.max_new_tokens)
-
-            source = self.options.input_path.read_text(encoding="utf-8-sig")
 
             def report(message: str) -> None:
                 self.log.emit(message)
@@ -100,7 +105,8 @@ class SrtTranslationWorker(QObject):
             if self.should_stop():
                 raise ProcessingCancelled("用户已取消处理。")
 
-            self.options.output_path.write_text(translated, encoding="utf-8")
+            require_valid_srt(translated)
+            atomic_write_text(self.options.output_path, translated)
             self.log.emit(f"[TRANSLATE OK] {self.options.output_path}")
             self.progress.emit(100, "翻译完成")
             self.finished.emit(True, str(self.options.output_path))

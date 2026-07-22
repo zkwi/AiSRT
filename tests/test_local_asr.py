@@ -14,7 +14,6 @@ from aisrt.cli import (
     is_valid_cached_audio,
     parse_ffmpeg_out_time,
     process_one,
-    remove_intermediate_outputs,
     subprocess_no_window_kwargs,
 )
 from aisrt.local_asr import (
@@ -285,7 +284,7 @@ def test_cached_audio_path_uses_source_path_hash():
     assert first.name.startswith("movie.")
 
 
-def test_stale_intermediate_outputs_do_not_block_and_are_removed(tmp_path):
+def test_user_owned_intermediate_like_outputs_do_not_block_or_change(tmp_path):
     media = tmp_path / "movie.mp4"
     media.write_bytes(b"input")
     raw_srt = tmp_path / "movie.raw.srt"
@@ -294,10 +293,9 @@ def test_stale_intermediate_outputs_do_not_block_and_are_removed(tmp_path):
     txt.write_text("txt", encoding="utf-8")
 
     ensure_outputs_can_be_written(media, tmp_path, overwrite=False)
-    remove_intermediate_outputs(media, tmp_path)
 
-    assert not raw_srt.exists()
-    assert not txt.exists()
+    assert raw_srt.read_text(encoding="utf-8") == "raw"
+    assert txt.read_text(encoding="utf-8") == "txt"
 
 
 def test_parse_ffmpeg_out_time_reads_seconds():

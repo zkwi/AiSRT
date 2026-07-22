@@ -18,6 +18,8 @@ aisrt/
   local_translate.py 本地 SRT 翻译、分段、提示词和译文合并
   translate_cli.py  SRT 翻译命令行入口
   translate_worker.py GUI 本地翻译后台线程
+  output_planner.py 输出命名、批内冲突检测和任务输出清单
+  file_store.py    原子文本写入
   postprocess.py   SRT 解析、清洗、去重、断行和时间轴修复
   diagnostics.py   本地环境检查
   user_messages.py 用户可读错误提示

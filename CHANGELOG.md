@@ -6,6 +6,14 @@ This project follows a simple changelog style for now: group user-visible change
 
 ## Unreleased
 
+## 0.1.5 - 2026-07-22
+
+- Added a unified output plan that rejects batch-internal filename collisions before loading models, including final, translated, and preview subtitles.
+- Stopped deleting same-stem `.txt` and `.raw.srt` files that may belong to users or other tools.
+- Made final, translated, and preview subtitle writes atomic so failed replacements preserve existing files.
+- Reject invalid, partially malformed, empty, or input-equals-output SRT translation jobs without creating or truncating output files.
+- Added safety regression coverage for collision detection, file ownership, strict SRT validation, and failed atomic replacements.
+
 ## 0.1.4 - 2026-05-21
 
 - Added live preview subtitles during ASR processing through `movie.preview.srt`, then rewrote the final `movie.srt` after full post-processing.

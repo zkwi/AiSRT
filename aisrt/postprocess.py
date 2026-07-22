@@ -18,6 +18,20 @@ class Caption:
     text: str
 
 
+@dataclass(frozen=True)
+class SrtParseWarning:
+    block_number: int
+    reason: str
+    preview: str
+
+
+@dataclass(frozen=True)
+class SrtParseResult:
+    cues: tuple[Caption, ...]
+    warnings: tuple[SrtParseWarning, ...]
+    block_count: int
+
+
 def parse_timestamp(value: str) -> int:
     hours, minutes, rest = value.split(":")
     seconds, millis = rest.split(",")
@@ -40,34 +54,62 @@ def format_timestamp(ms: int) -> str:
     return f"{hours:02}:{minutes:02}:{seconds:02},{millis:03}"
 
 
-def parse_srt(text: str) -> list[Caption]:
+def parse_srt_with_diagnostics(text: str) -> SrtParseResult:
     captions: list[Caption] = []
-    blocks = re.split(r"\n\s*\n", text.replace("\r\n", "\n").strip())
+    warnings: list[SrtParseWarning] = []
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n").strip()
+    blocks = re.split(r"\n\s*\n", normalized) if normalized else []
 
-    for block in blocks:
+    for block_number, block in enumerate(blocks, start=1):
         lines = [line.strip() for line in block.splitlines() if line.strip()]
         if len(lines) < 2:
+            warnings.append(SrtParseWarning(block_number, "缺少时间轴或正文", block[:80]))
             continue
 
         time_line_index = 1 if lines[0].isdigit() and len(lines) > 1 else 0
         match = TIME_RE.search(lines[time_line_index])
         if not match:
+            warnings.append(SrtParseWarning(block_number, "时间轴格式无效", block[:80]))
             continue
 
         body = "\n".join(lines[time_line_index + 1 :]).strip()
         if not body:
+            warnings.append(SrtParseWarning(block_number, "字幕正文为空", block[:80]))
+            continue
+
+        start_ms = parse_timestamp(match.group("start"))
+        end_ms = parse_timestamp(match.group("end"))
+        if end_ms <= start_ms:
+            warnings.append(SrtParseWarning(block_number, "结束时间必须晚于开始时间", block[:80]))
             continue
 
         captions.append(
             Caption(
                 index=len(captions) + 1,
-                start_ms=parse_timestamp(match.group("start")),
-                end_ms=parse_timestamp(match.group("end")),
+                start_ms=start_ms,
+                end_ms=end_ms,
                 text=body,
             )
         )
 
-    return captions
+    return SrtParseResult(tuple(captions), tuple(warnings), len(blocks))
+
+
+def parse_srt(text: str) -> list[Caption]:
+    return list(parse_srt_with_diagnostics(text).cues)
+
+
+def require_valid_srt(text: str) -> SrtParseResult:
+    result = parse_srt_with_diagnostics(text)
+    if not result.cues:
+        raise ValueError("SRT 中没有可解析的字幕条目。")
+    if result.warnings:
+        summary = "；".join(
+            f"第 {warning.block_number} 块：{warning.reason}"
+            for warning in result.warnings[:5]
+        )
+        raise ValueError(f"SRT 包含 {len(result.warnings)} 个无法解析的字幕块：{summary}")
+    return result
 
 
 def format_srt(captions: list[Caption]) -> str:

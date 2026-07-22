@@ -250,9 +250,11 @@ How are you?
     assert len(calls) == 3
 
 
-def test_translate_srt_text_returns_empty_for_empty_or_invalid_srt() -> None:
-    assert translate_srt_text("", translator=lambda _prompt: "") == ""
-    assert translate_srt_text("not an srt", translator=lambda _prompt: "") == ""
+def test_translate_srt_text_rejects_empty_or_invalid_srt() -> None:
+    with pytest.raises(ValueError, match="没有可解析的字幕"):
+        translate_srt_text("", translator=lambda _prompt: "")
+    with pytest.raises(ValueError, match="没有可解析的字幕"):
+        translate_srt_text("not an srt", translator=lambda _prompt: "")
 
 
 def test_translate_cli_writes_translated_srt(tmp_path) -> None:

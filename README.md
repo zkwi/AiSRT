@@ -283,12 +283,7 @@ movie.srt
 movie.preview.srt
 ```
 
-生成后会删除中间文件：
-
-```text
-movie.raw.srt
-movie.txt
-```
+AISRT 只会清理本次运行实际创建的预览文件，不会按媒体文件名猜测并删除同名的 `.txt` 或 `.raw.srt`。批量任务会在加载模型前检查最终字幕、翻译字幕和预览字幕的文件名冲突；所有字幕文件均通过原子替换写入，失败时保留已有文件。
 
 ## 常见问题
 
@@ -389,8 +384,8 @@ git diff --check
 Windows portable 包采用“轻量下载 + 首次启动自动安装依赖”的方式：ZIP 不包含 Python、PyTorch/CUDA 运行库、模型权重、FFmpeg、`.venv`、缓存、媒体、字幕、截图或日志，避免安装包体积失控。目标产物为：
 
 ```text
-dist/release/AiSRT-v0.1.4-windows-portable.zip
-dist/release/aisrt-0.1.4-py3-none-any.whl
+dist/release/AiSRT-v0.1.5-windows-portable.zip
+dist/release/aisrt-0.1.5-py3-none-any.whl
 dist/release/SHA256SUMS.txt
 ```
 

@@ -9,7 +9,7 @@ from typing import Any
 
 from .errors import ProcessingCancelled
 from .local_asr import estimate_remaining_time
-from .postprocess import Caption, format_srt, parse_srt
+from .postprocess import Caption, format_srt, require_valid_srt
 
 
 DEFAULT_TARGET_LANGUAGE = "简体中文"
@@ -326,9 +326,7 @@ def translate_srt_text(
     if translator is None:
         raise ValueError("缺少 translator，无法执行翻译。")
 
-    captions = parse_srt(srt_text)
-    if not captions:
-        return ""
+    captions = list(require_valid_srt(srt_text).cues)
 
     log = progress or (lambda _message: None)
     translated_by_id: dict[int, str] = {}
@@ -364,4 +362,6 @@ def translate_srt_text(
         )
         for caption in captions
     ]
-    return format_srt(translated_captions)
+    translated_srt = format_srt(translated_captions)
+    require_valid_srt(translated_srt)
+    return translated_srt

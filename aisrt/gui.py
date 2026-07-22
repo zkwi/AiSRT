@@ -88,7 +88,7 @@ from .local_asr import (
     resolve_asr_model,
 )
 from .local_translate import TARGET_LANGUAGE_OPTIONS
-from .translate_cli import default_output_path, language_suffix
+from .output_planner import OutputPlanError, build_output_plan, default_output_path, language_suffix
 from .translate_worker import SrtTranslationWorker, TranslationOptions
 
 
@@ -1436,6 +1436,28 @@ class MainWindow(QMainWindow):
             return
 
         options = self.options(translate_after_asr=translate_after_asr)
+        try:
+            build_output_plan(
+                self.files,
+                options.out_dir,
+                translation_target_language=(
+                    options.translation_target_language if options.translate_after_asr else None
+                ),
+            )
+        except OutputPlanError as exc:
+            preview = "\n\n".join(
+                f"{collision.target}\n  - {collision.first_source}\n  - {collision.second_source}"
+                for collision in exc.collisions[:4]
+            )
+            if len(exc.collisions) > 4:
+                preview += f"\n\n{self.t('msg_more_files', count=len(exc.collisions) - 4)}"
+            self.show_message(
+                QMessageBox.Icon.Critical,
+                self.t("msg_output_collision"),
+                self.t("msg_output_collision_body", preview=preview),
+            )
+            return
+
         diagnostics_output = options.out_dir or self.files[0].parent
         diagnostics = run_diagnostics(Path.cwd(), output_dir=diagnostics_output)
         blocked = blocking_messages(diagnostics)

@@ -12,6 +12,7 @@ from typing import Any, Callable
 
 from .diagnostics import blocking_messages, format_diagnostics, run_diagnostics
 from .errors import ProcessingCancelled
+from .file_store import atomic_write_text
 from .local_asr import (
     ASR_MODEL_SIZES,
     DEFAULT_ALIGNER,
@@ -24,8 +25,8 @@ from .local_asr import (
     resolve_asr_model,
     transcribe_to_srt_text,
 )
-from .postprocess import postprocess_srt_text
-from .translate_cli import default_output_path
+from .output_planner import build_output_plan, make_output_job
+from .postprocess import postprocess_srt_text, require_valid_srt
 from .user_messages import friendly_error_message
 
 
@@ -101,12 +102,13 @@ def output_target_paths(
     out_dir: Path,
     translation_target_language: str | None = None,
 ) -> list[Path]:
-    stem = media_path.stem
-    final_srt = out_dir / f"{stem}.srt"
-    targets = [final_srt]
-    if translation_target_language:
-        targets.append(default_output_path(final_srt, translation_target_language))
-    return targets
+    return list(
+        make_output_job(
+            media_path,
+            out_dir,
+            translation_target_language=translation_target_language,
+        ).targets
+    )
 
 
 def ensure_outputs_can_be_written(
@@ -123,16 +125,8 @@ def ensure_outputs_can_be_written(
         raise FileExistsError(f"输出已存在，请加 --overwrite:\n{conflict_list}")
 
 
-def remove_intermediate_outputs(media_path: Path, out_dir: Path) -> None:
-    for suffix in (".raw.srt", ".txt"):
-        path = out_dir / f"{media_path.stem}{suffix}"
-        if path.exists():
-            path.unlink()
-
-
 def output_jobs(files: list[Path], out_dir: str | None) -> list[tuple[Path, Path]]:
-    fixed_out_dir = Path(out_dir).expanduser().resolve() if out_dir else None
-    return [(media_path, fixed_out_dir or media_path.parent) for media_path in files]
+    return [(job.source, job.output_dir) for job in build_output_plan(files, out_dir)]
 
 
 def cached_audio_path(media_path: Path, cache_dir: Path) -> Path:
@@ -305,18 +299,18 @@ def process_one(
     final_srt = out_dir / f"{media_path.stem}.srt"
     preview_srt = out_dir / f"{media_path.stem}.preview.srt"
     preview_logged = False
+    preview_written = False
 
     def write_preview_srt(text: str) -> None:
-        nonlocal preview_logged
-        preview_srt.write_text(text, encoding="utf-8")
+        nonlocal preview_logged, preview_written
+        atomic_write_text(preview_srt, text)
+        preview_written = True
         if not preview_logged:
             progress(f"[PREVIEW] 正在写入预览字幕: {preview_srt}")
             preview_logged = True
 
     if should_stop and should_stop():
         raise ProcessingCancelled("用户已取消处理。")
-    if preview_srt.exists():
-        preview_srt.unlink()
 
     audio_path = prepare_audio_for_asr(media_path, audio_cache_dir, progress=progress)
     if should_stop and should_stop():
@@ -341,10 +335,10 @@ def process_one(
         max_line_chars=max_line_chars,
         max_caption_chars=max_caption_chars,
     )
-    final_srt.write_text(final_text, encoding="utf-8")
-    remove_intermediate_outputs(media_path, out_dir)
-    if preview_srt.exists():
-        preview_srt.unlink()
+    require_valid_srt(final_text)
+    atomic_write_text(final_srt, final_text)
+    if preview_written:
+        preview_srt.unlink(missing_ok=True)
 
     suffix = f" ({language_name})" if language_name else ""
     progress(f"[OK] {final_srt}{suffix}")

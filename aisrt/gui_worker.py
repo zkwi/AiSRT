@@ -7,6 +7,7 @@ from PyQt6.QtCore import QObject, pyqtSignal
 
 from .cli import ensure_outputs_can_be_written, load_dotenv, process_one
 from .errors import ProcessingCancelled
+from .file_store import atomic_write_text
 from .gui_support import GuiOptions, file_progress_from_log_message
 from .local_asr import load_local_model
 from .local_translate import (
@@ -15,7 +16,9 @@ from .local_translate import (
     resolve_translation_model,
     translate_srt_text,
 )
-from .translate_cli import default_output_path, ensure_output_can_be_written
+from .output_planner import OutputPlanError, build_output_plan, default_output_path
+from .postprocess import require_valid_srt
+from .translate_cli import ensure_output_can_be_written
 from .user_messages import friendly_error_message
 
 
@@ -44,6 +47,23 @@ class SubtitleWorker(QObject):
     def run(self) -> None:
         total = len(self.files)
         self.progress.emit(0, "正在加载模型，首次运行可能需要下载模型")
+
+        try:
+            build_output_plan(
+                self.files,
+                self.options.out_dir,
+                translation_target_language=(
+                    self.options.translation_target_language if self.options.translate_after_asr else None
+                ),
+            )
+        except OutputPlanError as exc:
+            self.log.emit(f"[ERROR] 输出规划失败: {friendly_error_message(exc)}")
+            for index, media_path in enumerate(self.files):
+                out_dir = self.options.out_dir or media_path.parent
+                self.file_status.emit(index, "失败，详见日志", str(out_dir))
+            self.progress.emit(0, "输出规划失败")
+            self.finished.emit()
+            return
 
         try:
             load_dotenv(Path.cwd() / ".env")
@@ -121,7 +141,11 @@ class SubtitleWorker(QObject):
                 if self.options.translate_after_asr:
                     translated_srt = default_output_path(final_srt, self.options.translation_target_language)
                     try:
-                        ensure_output_can_be_written(translated_srt, overwrite=self.options.overwrite)
+                        ensure_output_can_be_written(
+                            translated_srt,
+                            overwrite=self.options.overwrite,
+                            input_path=final_srt,
+                        )
                         if translator is None:
                             translation_model = resolve_translation_model(self.options.translation_model_mode)
                             self.log.emit(f"[LOAD] Translate={translation_model}")
@@ -169,7 +193,8 @@ class SubtitleWorker(QObject):
                         )
                         if self.should_stop():
                             raise ProcessingCancelled("用户已取消处理。")
-                        translated_srt.write_text(translated, encoding="utf-8")
+                        require_valid_srt(translated)
+                        atomic_write_text(translated_srt, translated)
                         self.log.emit(f"[TRANSLATE OK] {translated_srt}")
                     except ProcessingCancelled:
                         raise
